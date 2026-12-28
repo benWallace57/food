@@ -1,0 +1,221 @@
+import { useMemo, useState } from 'react'
+import Meals from './Meals'
+import {
+  DEFAULT_PORTIONS, balance, cookTotals, createPlan, deletePlan, fmtDay, setCooked, setDinner,
+  setNotes, setPortions, toISO, usePlans, type Dinner, type Plan,
+} from './plans'
+import { useMeals } from './useMeals'
+
+const SPECIALS: { type: 'freezer' | 'takeout' | 'friends'; label: string }[] = [
+  { type: 'freezer', label: '🧊 Freezer' },
+  { type: 'takeout', label: '🥡 Takeout / meal out' },
+  { type: 'friends', label: '🏠 At friends' },
+]
+
+function Stepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <span className="stepper" onClick={(e) => e.stopPropagation()}>
+      <button onClick={() => onChange(Math.max(1, value - 1))} aria-label="fewer portions">−</button>
+      <span>{value} {value === 1 ? 'portion' : 'portions'}</span>
+      <button onClick={() => onChange(value + 1)} aria-label="more portions">+</button>
+    </span>
+  )
+}
+
+function NewPlan({ onCreate, onCancel }: { onCreate: (id: string) => void; onCancel?: () => void }) {
+  const [start, setStart] = useState(toISO(new Date()))
+  const [nights, setNights] = useState(7)
+  return (
+    <div className="card">
+      <strong>New plan</strong>
+      <p className="muted">It doesn't have to start on a Monday.</p>
+      <label className="row">First day <input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+      <label className="row">
+        Days <input type="number" min={1} max={14} value={nights} onChange={(e) => setNights(Number(e.target.value))} />
+      </label>
+      <div className="row">
+        <button className="primary" disabled={!start || nights < 1} onClick={async () => onCreate(await createPlan(start, nights))}>
+          Create
+        </button>
+        {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
+      </div>
+    </div>
+  )
+}
+
+export default function Week() {
+  const { plans, error } = usePlans()
+  const { meals } = useMeals()
+  const [selected, setSelected] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null) // date being edited
+  const [picking, setPicking] = useState<string | null>(null) // date choosing a meal for
+  const [freeText, setFreeText] = useState('')
+
+  const byId = useMemo(() => new Map((meals ?? []).map((m) => [m.id, m])), [meals])
+
+  if (error) return <p className="error">Can't load plans: {error}</p>
+  if (plans === null) return <p className="muted">Loading…</p>
+
+  const sorted = [...plans].sort((a, b) => b.id.localeCompare(a.id))
+  const today = toISO(new Date())
+  const plan: Plan | undefined =
+    sorted.find((p) => p.id === selected) ?? sorted.find((p) => p.dates[p.dates.length - 1] >= today) ?? sorted[0]
+
+  if (creating || !plan) {
+    return (
+      <NewPlan
+        onCreate={(id) => { setSelected(id); setCreating(false) }}
+        onCancel={plan ? () => setCreating(false) : undefined}
+      />
+    )
+  }
+
+  if (picking) {
+    return (
+      <>
+        <div className="bar">
+          <strong>Dinner for {fmtDay(picking)}</strong>
+          <button className="link" onClick={() => setPicking(null)}>Cancel</button>
+        </div>
+        <Meals
+          onPick={(m) => {
+            setDinner(plan.id, picking, { type: 'meal', mealId: m.id, name: m.name, portions: DEFAULT_PORTIONS })
+            setPicking(null)
+          }}
+        />
+      </>
+    )
+  }
+
+  const totals = cookTotals(plan)
+  const bal = balance(plan, byId)
+  const label = (d: Dinner | null): string => {
+    if (!d) return '＋ Add dinner'
+    if (d.type === 'meal') return d.name
+    if (d.type === 'leftovers') {
+      const src = plan.days[d.fromDate]?.dinner
+      const from = src?.type === 'meal' ? src.name : '(meal removed)'
+      return d.label ? `Leftovers → ${d.label}` : `Leftovers: ${from}`
+    }
+    if (d.type === 'text') return d.text
+    return SPECIALS.find((s) => s.type === d.type)!.label
+  }
+  const nightsText = Object.entries(bal.nights).map(([k, n]) => `${n} ${k}`).join(' · ')
+  const starchText = Object.entries(bal.starch).map(([k, n]) => `${k} ×${n}`).join(', ')
+  const leftoverSources = (date: string) =>
+    plan.dates.filter((d) => d < date && plan.days[d]?.dinner?.type === 'meal')
+
+  return (
+    <>
+      <div className="bar">
+        <select value={plan.id} onChange={(e) => setSelected(e.target.value)}>
+          {sorted.map((p) => (
+            <option key={p.id} value={p.id}>
+              {fmtDay(p.dates[0])} – {fmtDay(p.dates[p.dates.length - 1])}
+            </option>
+          ))}
+        </select>
+        <button className="link" onClick={() => setCreating(true)}>+ New plan</button>
+      </div>
+
+      <div className="card balance">
+        <strong>This plan</strong>
+        <p>{nightsText || 'Nothing planned yet'}</p>
+        {starchText && <p className="muted">Starch: {starchText}</p>}
+        <p className="muted">
+          {bal.cooks} to cook · {bal.leftovers} leftover {bal.leftovers === 1 ? 'night' : 'nights'}
+          {bal.empty > 0 && ` · ${bal.empty} not planned`}
+        </p>
+      </div>
+
+      <ul className="meals">
+        {plan.dates.map((date) => {
+          const day = plan.days[date] ?? { dinner: null, notes: '' }
+          const dn = day.dinner
+          const t = totals[date]
+          return (
+            <li key={date} className="meal day">
+              <strong>{fmtDay(date)}</strong>
+              <div className={`dinner ${dn ? '' : 'empty'}`} onClick={() => { setEditing(date); setFreeText('') }}>
+                {label(dn)}
+              </div>
+              {dn?.type === 'meal' && (
+                <div className="row">
+                  <Stepper value={dn.portions} onChange={(n) => setPortions(plan.id, date, n)} />
+                  {t && t.left > 0 && <span className="muted">cook {t.own + t.left} ({t.left} for leftovers)</span>}
+                  <label className="cooked">
+                    <input type="checkbox" checked={!!dn.cooked} onChange={(e) => setCooked(plan.id, date, e.target.checked)} /> cooked
+                  </label>
+                </div>
+              )}
+              {dn?.type === 'leftovers' && (
+                <div className="row"><Stepper value={dn.portions} onChange={(n) => setPortions(plan.id, date, n)} /></div>
+              )}
+              <textarea
+                key={day.notes}
+                className="notes"
+                rows={1}
+                placeholder="Breakfast, lunch, other…"
+                defaultValue={day.notes}
+                onBlur={(e) => e.target.value !== day.notes && setNotes(plan.id, date, e.target.value)}
+              />
+            </li>
+          )
+        })}
+      </ul>
+
+      <p>
+        <button className="link" onClick={() => confirm('Delete this whole plan?') && deletePlan(plan.id)}>Delete this plan</button>
+      </p>
+
+      {editing && (
+        <div className="sheet-bg" onClick={() => setEditing(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <strong>Dinner on {fmtDay(editing)}</strong>
+            <button className="primary wide" onClick={() => { setPicking(editing); setEditing(null) }}>Choose from our meals</button>
+
+            {leftoverSources(editing).length > 0 && (
+              <>
+                <p className="muted">Leftovers of…</p>
+                {leftoverSources(editing).map((d) => {
+                  const src = plan.days[d].dinner as Extract<Dinner, { type: 'meal' }>
+                  return (
+                    <button key={d} className="wide" onClick={() => {
+                      setDinner(plan.id, editing, { type: 'leftovers', fromDate: d, portions: DEFAULT_PORTIONS })
+                      setEditing(null)
+                    }}>
+                      {src.name} <span className="muted">({fmtDay(d)})</span>
+                    </button>
+                  )
+                })}
+              </>
+            )}
+
+            <p className="muted">Or…</p>
+            <div className="chips">
+              {SPECIALS.map((s) => (
+                <button key={s.type} className="chip" onClick={() => { setDinner(plan.id, editing, { type: s.type }); setEditing(null) }}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="row">
+              <input className="search" placeholder="Something else, e.g. Mum & Dad cook" value={freeText} onChange={(e) => setFreeText(e.target.value)} />
+              <button className="primary" disabled={!freeText.trim()} onClick={() => {
+                setDinner(plan.id, editing, { type: 'text', text: freeText.trim() })
+                setEditing(null)
+              }}>Save</button>
+            </div>
+            <div className="row">
+              {plan.days[editing]?.dinner && (
+                <button className="link" onClick={() => { setDinner(plan.id, editing, null); setEditing(null) }}>Clear dinner</button>
+              )}
+              <button className="link" onClick={() => setEditing(null)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

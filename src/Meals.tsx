@@ -1,9 +1,9 @@
-import { collection, doc, onSnapshot, writeBatch } from 'firebase/firestore'
-import { useEffect, useMemo, useState } from 'react'
+import { doc, writeBatch } from 'firebase/firestore'
+import { useMemo, useState } from 'react'
 import { db } from './firebase'
+import { cookedCounts, usePlans } from './plans'
 import type { Meal, MealKind } from './types'
-
-const mealsCol = collection(db, 'meals')
+import { mealsCol, useMeals } from './useMeals'
 
 const KINDS: { id: MealKind; label: string }[] = [
   { id: 'savoury', label: 'Dinners' },
@@ -15,21 +15,6 @@ const PROTEINS = ['meat', 'fish', 'veg', 'other'] as const
 const STARCHES = ['pasta', 'rice', 'potato', 'noodles', 'bread & wraps', 'grains', 'pastry']
 
 type Sort = 'name' | 'most' | 'least'
-
-function useMeals() {
-  const [meals, setMeals] = useState<Meal[] | null>(null)
-  const [error, setError] = useState('')
-  useEffect(
-    () =>
-      onSnapshot(
-        mealsCol,
-        (snap) => setMeals(snap.docs.map((d) => d.data() as Meal)),
-        (e) => setError(e.code),
-      ),
-    [],
-  )
-  return { meals, error }
-}
 
 /** One-off: load the cleaned-up spreadsheet (data/private/meals.json) into the database. */
 function ImportMeals() {
@@ -66,7 +51,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
-function MealCard({ m }: { m: Meal }) {
+function MealCard({ m, count, onPick }: { m: Meal; count: number; onPick?: (m: Meal) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <li className="meal" onClick={() => setOpen(!open)}>
@@ -84,7 +69,10 @@ function MealCard({ m }: { m: Meal }) {
           {m.detail && <p>{m.detail}</p>}
           {m.main && <p className="muted">Main: {m.main}</p>}
           {m.comments && <p>📝 {m.comments}</p>}
-          {m.count2026 > 0 && <p className="muted">Cooked {m.count2026}× in 2026</p>}
+          {count > 0 && <p className="muted">Cooked {count}× in 2026</p>}
+          {onPick && (
+            <button className="primary" onClick={(e) => { e.stopPropagation(); onPick(m) }}>Choose this</button>
+          )}
           {m.needsDetails && <p className="muted">Needs details (added from the tracker).</p>}
           {m.recipeUrl ? (
             <a href={m.recipeUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
@@ -99,8 +87,11 @@ function MealCard({ m }: { m: Meal }) {
   )
 }
 
-export default function Meals() {
+export default function Meals({ onPick }: { onPick?: (m: Meal) => void }) {
   const { meals, error } = useMeals()
+  const { plans } = usePlans()
+  const cooked = useMemo(() => cookedCounts(plans ?? []), [plans])
+  const total = (m: Meal) => m.count2026 + (cooked[m.id] ?? 0)
   const [kind, setKind] = useState<MealKind>('savoury')
   const [search, setSearch] = useState('')
   const [veggie, setVeggie] = useState<'any' | 'veggie' | 'notveg'>('any')
@@ -123,11 +114,11 @@ export default function Meals() {
         (!recipeOnly || m.recipeUrl),
     )
     return list.sort((a, b) =>
-      sort === 'most' ? b.count2026 - a.count2026 || a.name.localeCompare(b.name)
-      : sort === 'least' ? a.count2026 - b.count2026 || a.name.localeCompare(b.name)
+      sort === 'most' ? total(b) - total(a) || a.name.localeCompare(b.name)
+      : sort === 'least' ? total(a) - total(b) || a.name.localeCompare(b.name)
       : a.name.localeCompare(b.name),
     )
-  }, [meals, kind, search, veggie, protein, starch, tomato, recipeOnly, sort])
+  }, [meals, kind, search, veggie, protein, starch, tomato, recipeOnly, sort, cooked])
 
   if (error) return <p className="error">Can't load meals: {error}</p>
   if (meals === null) return <p className="muted">Loading…</p>
@@ -180,7 +171,7 @@ export default function Meals() {
       </div>
 
       <ul className="meals">
-        {shown.map((m) => <MealCard key={m.id} m={m} />)}
+        {shown.map((m) => <MealCard key={m.id} m={m} count={total(m)} onPick={onPick} />)}
       </ul>
       {shown.length === 0 && <p className="muted">Nothing matches those filters.</p>}
     </>
