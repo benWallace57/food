@@ -48,12 +48,11 @@ function ImportMeals() {
   )
 }
 
-/** One-off: load recipes.json (ingredients and methods fetched from the linked pages). Only shows while there are none. */
+/** Load a recipes file made on the laptop. Imported recipes become the "original"; entries marked `ours` are our own recipes. Never overwrites our edits. */
 function ImportRecipes() {
   const [none, setNone] = useState(false)
   const [status, setStatus] = useState('')
   useEffect(() => onSnapshot(query(recipesCol, limit(1)), (s) => setNone(s.empty)), [])
-  if (!none) return null
 
   async function onFile(file: File) {
     try {
@@ -61,23 +60,27 @@ function ImportRecipes() {
       setStatus('Importing…')
       const batch = writeBatch(db)
       for (const [id, r] of Object.entries(data)) {
-        const { source, url, text, servings, ingredients, steps } = r
-        batch.set(doc(recipesCol, id), { original: { source, url, text: text ?? null, servings, ingredients, steps }, ours: null })
+        if (r.ours) {
+          batch.set(doc(recipesCol, id), { ours: r.ours }, { merge: true })
+        } else {
+          const { source, url, text, servings, ingredients, steps } = r
+          batch.set(doc(recipesCol, id), { original: { source, url, text: text ?? null, servings, ingredients, steps } }, { merge: true })
+        }
       }
       await batch.commit()
-      setStatus('')
+      setStatus(`Imported ${Object.keys(data).length} recipes.`)
     } catch (e) {
       setStatus(`Import failed: ${e instanceof Error ? e.message : e}`)
     }
   }
 
   return (
-    <div className="card">
-      <strong>No recipes imported yet</strong>
-      <p className="muted">Choose the recipes.json file.</p>
+    <details className="card" open={none}>
+      <summary>{none ? 'No recipes imported yet' : 'Import a recipes file'}</summary>
+      <p className="muted">Choose a recipes .json file made on the laptop.</p>
       <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
       {status && <p className="muted">{status}</p>}
-    </div>
+    </details>
   )
 }
 

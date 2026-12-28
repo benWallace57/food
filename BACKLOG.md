@@ -76,7 +76,7 @@ Guesses I'll use until told otherwise are in *italics*.
 | Slow Cooker Pork Paprikash | Foolproof Slow Cooker, p15 | Photo |
 | Kidney Bean Pie | Family (paper) | Photo |
 | Ginger Mince | Family (paper) | Photo |
-| Green Pesto Veg, Californian Casserole, Tuna Apple Pasta, Banana Bread | Family Google Docs | **Checked: not shared by link, so I can't read them.** Either photograph/paste them, or in each doc use Share → "Anyone with the link" → Viewer and tell me. |
+| Banana Bread | Family Google Doc | **Checked: not shared by link, so I can't read it.** Paste it, or share it by link. (Green Pesto Veg, Californian Casserole and Tuna Apple Pasta were pasted in on 28 Dec 2026 and are in `data/private/recipes-family.json`.) |
 | Bacon Fried Rice | therecipecritic.com | Site blocks automatic import. Paste the ingredients (and method) in the app, via Ingredients & method → Add ingredients. |
 | Mexican Mince Rice | taste.com.au | Same |
 | Sticky Hoisin Pork Chops | deliciousmagazine.co.uk | Same |
