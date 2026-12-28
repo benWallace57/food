@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Meals from './Meals'
 import {
   DEFAULT_PORTIONS, balance, cookTotals, createPlan, deletePlan, fmtDay, setDinner,
-  setNotes, setPortions, toISO, usePlans, type Dinner, type Plan,
+  setNotes, setPortions, fromISO, toISO, usePlans, type Dinner, type Plan,
 } from './plans'
 import { useMeals } from './useMeals'
 
@@ -47,23 +47,45 @@ function NotesField({ initial, onSave }: { initial: string; onSave: (v: string) 
   )
 }
 
-function NewPlan({ onCreate, onCancel }: { onCreate: (id: string) => void; onCancel?: () => void }) {
-  const [start, setStart] = useState(toISO(new Date()))
-  const [nights, setNights] = useState(7)
+function BigStepper({ label, value, onMinus, onPlus }: { label: string; value: string; onMinus: () => void; onPlus: () => void }) {
   return (
-    <div className="card">
-      <strong>New plan</strong>
-      <p className="muted">It doesn't have to start on a Monday.</p>
-      <label className="row">First day <input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-      <label className="row">
-        Days <input type="number" min={1} max={14} value={nights} onChange={(e) => setNights(Number(e.target.value))} />
-      </label>
-      <div className="row">
-        <button className="primary" disabled={!start || nights < 1} onClick={async () => onCreate(await createPlan(start, nights))}>
-          Create
-        </button>
-        {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
+    <div className="big-stepper">
+      <span className="muted">{label}</span>
+      <div className="big-row">
+        <button onClick={onMinus} aria-label={`${label} minus 1`}>−</button>
+        <span className="big-value">{value}</span>
+        <button onClick={onPlus} aria-label={`${label} plus 1`}>+</button>
       </div>
+    </div>
+  )
+}
+
+function NewPlan({ onCreate, onCancel }: { onCreate: (id: string) => void; onCancel?: () => void }) {
+  const today = toISO(new Date())
+  const [start, setStart] = useState(today)
+  const [nights, setNights] = useState(7)
+  const shift = (n: number) => {
+    const d = fromISO(start)
+    d.setDate(d.getDate() + n)
+    setStart(toISO(d))
+  }
+  return (
+    <div className="new-plan">
+      <h2>New plan</h2>
+      <BigStepper
+        label="First day"
+        value={start === today ? `Today · ${fmtDay(start)}` : fmtDay(start)}
+        onMinus={() => shift(-1)}
+        onPlus={() => shift(1)}
+      />
+      <BigStepper
+        label="Days"
+        value={String(nights)}
+        onMinus={() => setNights(Math.max(1, nights - 1))}
+        onPlus={() => setNights(Math.min(14, nights + 1))}
+      />
+      <button className="primary big" onClick={async () => onCreate(await createPlan(start, nights))}>Create plan</button>
+      {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
     </div>
   )
 }
