@@ -1,11 +1,14 @@
-import { doc, writeBatch } from 'firebase/firestore'
+import { doc, updateDoc, writeBatch } from 'firebase/firestore'
 import { useMemo, useState } from 'react'
 import { db } from './firebase'
 import { cookedCounts, usePlans } from './plans'
 import type { Meal, MealKind } from './types'
 import { mealsCol, useMeals } from './useMeals'
 
-const KINDS: { id: MealKind; label: string }[] = [
+type View = MealKind | 'fav'
+
+const KINDS: { id: View; label: string }[] = [
+  { id: 'fav', label: '★ Favourites' },
   { id: 'savoury', label: 'Dinners' },
   { id: 'sweet', label: 'Sweets' },
   { id: 'side', label: 'Sides' },
@@ -55,7 +58,8 @@ function MealCard({ m, count, onPick }: { m: Meal; count: number; onPick?: (m: M
   const [open, setOpen] = useState(false)
   return (
     <li className="meal" onClick={() => setOpen(!open)}>
-      <div className="meal-head">
+      <div className="meal-top">
+        <div className="meal-head">
         <span className="meal-name">{m.name}</span>
         <span className="tags">
           {m.veggie && <span className="tag veg">veggie</span>}
@@ -63,6 +67,14 @@ function MealCard({ m, count, onPick }: { m: Meal; count: number; onPick?: (m: M
           {m.starches.length > 0 && <span className="tag">{m.starches.join(', ')}</span>}
           {m.tomato && <span className="tag tom">tomato</span>}
         </span>
+        </div>
+        <button
+          className="star"
+          aria-label={m.favourite ? 'Remove from favourites' : 'Add to favourites'}
+          onClick={(e) => { e.stopPropagation(); updateDoc(doc(mealsCol, m.id), { favourite: !m.favourite }) }}
+        >
+          {m.favourite ? '★' : '☆'}
+        </button>
       </div>
       {open && (
         <div className="meal-body">
@@ -92,7 +104,7 @@ export default function Meals({ onPick }: { onPick?: (m: Meal) => void }) {
   const { plans } = usePlans()
   const cooked = useMemo(() => cookedCounts(plans ?? []), [plans])
   const total = (m: Meal) => m.count2026 + (cooked[m.id] ?? 0)
-  const [kind, setKind] = useState<MealKind>('savoury')
+  const [kind, setKind] = useState<View>('savoury')
   const [search, setSearch] = useState('')
   const [veggie, setVeggie] = useState<'any' | 'veggie' | 'notveg'>('any')
   const [protein, setProtein] = useState<string | null>(null)
@@ -105,7 +117,7 @@ export default function Meals({ onPick }: { onPick?: (m: Meal) => void }) {
     const q = search.trim().toLowerCase()
     const list = (meals ?? []).filter(
       (m) =>
-        m.kind === kind &&
+        (kind === 'fav' ? m.favourite : m.kind === kind) &&
         (!q || [m.name, m.detail, m.main, m.comments].some((f) => f?.toLowerCase().includes(q))) &&
         (veggie === 'any' || (veggie === 'veggie') === m.veggie) &&
         (!protein || m.protein === protein) &&
@@ -124,7 +136,7 @@ export default function Meals({ onPick }: { onPick?: (m: Meal) => void }) {
   if (meals === null) return <p className="muted">Loading…</p>
   if (meals.length === 0) return <ImportMeals />
 
-  const isDinner = kind === 'savoury'
+  const isDinner = kind === 'savoury' || kind === 'fav'
   const clear = () => {
     setSearch(''); setVeggie('any'); setProtein(null); setStarch(null); setTomato('any'); setRecipeOnly(false)
   }
@@ -173,7 +185,9 @@ export default function Meals({ onPick }: { onPick?: (m: Meal) => void }) {
       <ul className="meals">
         {shown.map((m) => <MealCard key={m.id} m={m} count={total(m)} onPick={onPick} />)}
       </ul>
-      {shown.length === 0 && <p className="muted">Nothing matches those filters.</p>}
+      {shown.length === 0 && (
+        <p className="muted">{kind === 'fav' && !meals.some((m) => m.favourite) ? 'No favourites yet. Tap the ☆ on a meal.' : 'Nothing matches those filters.'}</p>
+      )}
     </>
   )
 }

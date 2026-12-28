@@ -4,7 +4,7 @@ import { db } from './firebase'
 import type { Meal } from './types'
 
 export type Dinner =
-  | { type: 'meal'; mealId: string; name: string; portions: number; cooked?: boolean }
+  | { type: 'meal'; mealId: string; name: string; portions: number }
   | { type: 'leftovers'; fromDate: string; portions: number; label?: string }
   | { type: 'freezer' | 'takeout' | 'friends' }
   | { type: 'text'; text: string }
@@ -71,9 +71,6 @@ export const setDinner = (planId: string, date: string, dinner: Dinner | null) =
 export const setPortions = (planId: string, date: string, portions: number) =>
   updateDoc(doc(plansCol, planId), field(date, 'dinner', 'portions'), portions)
 
-export const setCooked = (planId: string, date: string, cooked: boolean) =>
-  updateDoc(doc(plansCol, planId), field(date, 'dinner', 'cooked'), cooked)
-
 export const setNotes = (planId: string, date: string, notes: string) =>
   updateDoc(doc(plansCol, planId), field(date, 'notes'), notes)
 
@@ -132,13 +129,14 @@ export function balance(plan: Plan, byId: Map<string, Meal>) {
   return { nights, starch, cooks, leftovers, empty }
 }
 
-/** Times each meal has been marked cooked in plans (added to the old 2026 tracker counts). */
+/** Times each meal has been cooked: planned meal nights that are today or earlier (added to the old 2026 tracker counts). */
 export function cookedCounts(plans: Plan[]) {
+  const today = toISO(new Date())
   const out: Record<string, number> = {}
   for (const p of plans)
     for (const date of p.dates) {
       const dn = p.days[date]?.dinner
-      if (dn?.type === 'meal' && dn.cooked) out[dn.mealId] = (out[dn.mealId] ?? 0) + 1
+      if (date <= today && dn?.type === 'meal') out[dn.mealId] = (out[dn.mealId] ?? 0) + 1
     }
   return out
 }

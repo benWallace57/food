@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Meals from './Meals'
 import {
-  DEFAULT_PORTIONS, balance, cookTotals, createPlan, deletePlan, fmtDay, setCooked, setDinner,
+  DEFAULT_PORTIONS, balance, cookTotals, createPlan, deletePlan, fmtDay, setDinner,
   setNotes, setPortions, toISO, usePlans, type Dinner, type Plan,
 } from './plans'
 import { useMeals } from './useMeals'
@@ -19,6 +19,31 @@ function Stepper({ value, onChange }: { value: number; onChange: (n: number) => 
       <span>{value} {value === 1 ? 'portion' : 'portions'}</span>
       <button onClick={() => onChange(value + 1)} aria-label="more portions">+</button>
     </span>
+  )
+}
+
+/** Saves when the panel closes (or the field loses focus), so notes are never lost. */
+function NotesField({ initial, onSave }: { initial: string; onSave: (v: string) => void }) {
+  const [v, setV] = useState(initial)
+  const latest = useRef(v)
+  const saved = useRef(initial)
+  latest.current = v
+  const save = () => {
+    if (latest.current !== saved.current) {
+      saved.current = latest.current
+      onSave(latest.current)
+    }
+  }
+  useEffect(() => save, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <textarea
+      className="notes"
+      rows={3}
+      placeholder="Breakfast, lunch, other plans…"
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={save}
+    />
   )
 }
 
@@ -135,31 +160,19 @@ export default function Week() {
           const dn = day.dinner
           const t = totals[date]
           return (
-            <li key={date} className="meal day">
+            <li key={date} className="meal day" onClick={() => { setEditing(date); setFreeText('') }}>
               <strong>{fmtDay(date)}</strong>
-              <div className={`dinner ${dn ? '' : 'empty'}`} onClick={() => { setEditing(date); setFreeText('') }}>
-                {label(dn)}
-              </div>
+              <div className={`dinner ${dn ? '' : 'empty'}`}>{label(dn)}</div>
               {dn?.type === 'meal' && (
                 <div className="row">
                   <Stepper value={dn.portions} onChange={(n) => setPortions(plan.id, date, n)} />
                   {t && t.left > 0 && <span className="muted">cook {t.own + t.left} ({t.left} for leftovers)</span>}
-                  <label className="cooked">
-                    <input type="checkbox" checked={!!dn.cooked} onChange={(e) => setCooked(plan.id, date, e.target.checked)} /> cooked
-                  </label>
                 </div>
               )}
               {dn?.type === 'leftovers' && (
                 <div className="row"><Stepper value={dn.portions} onChange={(n) => setPortions(plan.id, date, n)} /></div>
               )}
-              <textarea
-                key={day.notes}
-                className="notes"
-                rows={1}
-                placeholder="Breakfast, lunch, other…"
-                defaultValue={day.notes}
-                onBlur={(e) => e.target.value !== day.notes && setNotes(plan.id, date, e.target.value)}
-              />
+              {day.notes && <p className="note-line">📝 {day.notes}</p>}
             </li>
           )
         })}
@@ -172,7 +185,13 @@ export default function Week() {
       {editing && (
         <div className="sheet-bg" onClick={() => setEditing(null)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <strong>Dinner on {fmtDay(editing)}</strong>
+            <strong>{fmtDay(editing)}</strong>
+            <p className="muted">Notes (breakfast, lunch, other plans)</p>
+            <NotesField
+              initial={plan.days[editing]?.notes ?? ''}
+              onSave={((planId, date) => (v: string) => setNotes(planId, date, v))(plan.id, editing)}
+            />
+            <p className="muted">Dinner</p>
             <button className="primary wide" onClick={() => { setPicking(editing); setEditing(null) }}>Choose from our meals</button>
 
             {leftoverSources(editing).length > 0 && (

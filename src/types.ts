@@ -16,4 +16,5 @@ export interface Meal {
   recipeUrl: string | null
   count2026: number // times cooked this year (from the old tracker sheet)
   needsDetails: boolean
+  favourite?: boolean
 }
