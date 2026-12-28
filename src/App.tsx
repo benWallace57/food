@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import AuthGate, { logOut } from './AuthGate'
+import SyncTest from './SyncTest'
 import UpdateBanner from './UpdateBanner'
 
 type Tab = 'meals' | 'week' | 'shop'
@@ -26,11 +28,21 @@ export default function App() {
       <UpdateBanner />
 
       <main className="content">
-        <h2>
-          {current.icon} {current.label}
-        </h2>
-        <p>{current.blurb}</p>
-        <p className="muted">Coming soon. (Update test: if you can see this line, the update worked.)</p>
+        <AuthGate>
+          {(user) => (
+            <>
+              <h2>
+                {current.icon} {current.label}
+              </h2>
+              <p>{current.blurb}</p>
+              <p className="muted">Coming soon.</p>
+              <SyncTest />
+              <p className="muted small">
+                Signed in as {user.email} · <button className="link" onClick={logOut}>Sign out</button>
+              </p>
+            </>
+          )}
+        </AuthGate>
       </main>
 
       <footer className="version">
