@@ -5,6 +5,7 @@
 - [ ] **Install the test app on both phones** and try an update (steps in [docs/phone-app-deploy.md](docs/phone-app-deploy.md#testing-an-update)).
 - [ ] **Create the Firebase project** (needed for Phase 1). I'll give the exact clicks when we get there.
 - [ ] **Photograph the paper family recipes**: Kidney Bean Pie, Ginger Mince, plus any others not in the meal list.
+- [ ] **Import recipes.json** on the laptop (Meals tab, one-off; file is in Downloads).
 - [ ] **Photograph the cookbook pages** (see "Recipes to send me" below).
 - [ ] **Answer the data questions** below. No rush; I'll use the stated guess until you do.
 - [ ] **On the next Morrisons trip, reorder the aisle list** to match the store. I'll draft a typical Morrisons layout first.
@@ -75,7 +76,12 @@ Guesses I'll use until told otherwise are in *italics*.
 | Slow Cooker Pork Paprikash | Foolproof Slow Cooker, p15 | Photo |
 | Kidney Bean Pie | Family (paper) | Photo |
 | Ginger Mince | Family (paper) | Photo |
-| Green Pesto Veg, Californian Casserole, Tuna Apple Pasta, Banana Bread | Family Google Docs | I'll try importing these first. If they aren't link-shared, export or paste them. |
+| Green Pesto Veg, Californian Casserole, Tuna Apple Pasta, Banana Bread | Family Google Docs | **Checked: not shared by link, so I can't read them.** Either photograph/paste them, or in each doc use Share → "Anyone with the link" → Viewer and tell me. |
+| Bacon Fried Rice | therecipecritic.com | Site blocks automatic import. Paste the ingredients (and method) in the app, via Ingredients & method → Add ingredients. |
+| Mexican Mince Rice | taste.com.au | Same |
+| Sticky Hoisin Pork Chops | deliciousmagazine.co.uk | Same |
+| Meatball Orzo | tamingtwins.com | Same |
+| White Chocolate & Raspberry Loaf, Marble Loaf Cake | janespatisserie.com | Same |
 
 The Blue Dragon kit curries (Thai Red, Thai Green) don't need a recipe: the kit plus the veg in the comments is the ingredient list.
 
