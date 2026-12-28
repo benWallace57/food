@@ -1,7 +1,9 @@
-import { doc, updateDoc, writeBatch } from 'firebase/firestore'
-import { useMemo, useState } from 'react'
+import { doc, limit, onSnapshot, query, updateDoc, writeBatch } from 'firebase/firestore'
+import { useEffect, useMemo, useState } from 'react'
 import { db } from './firebase'
 import { cookedCounts, usePlans } from './plans'
+import RecipeView from './RecipeView'
+import { recipesCol } from './recipes'
 import type { Meal, MealKind } from './types'
 import { mealsCol, useMeals } from './useMeals'
 
@@ -46,6 +48,39 @@ function ImportMeals() {
   )
 }
 
+/** One-off: load recipes.json (ingredients and methods fetched from the linked pages). Only shows while there are none. */
+function ImportRecipes() {
+  const [none, setNone] = useState(false)
+  const [status, setStatus] = useState('')
+  useEffect(() => onSnapshot(query(recipesCol, limit(1)), (s) => setNone(s.empty)), [])
+  if (!none) return null
+
+  async function onFile(file: File) {
+    try {
+      const data = JSON.parse(await file.text()) as Record<string, Record<string, unknown>>
+      setStatus('Importing…')
+      const batch = writeBatch(db)
+      for (const [id, r] of Object.entries(data)) {
+        const { source, url, text, servings, ingredients, steps } = r
+        batch.set(doc(recipesCol, id), { original: { source, url, text: text ?? null, servings, ingredients, steps }, ours: null })
+      }
+      await batch.commit()
+      setStatus('')
+    } catch (e) {
+      setStatus(`Import failed: ${e instanceof Error ? e.message : e}`)
+    }
+  }
+
+  return (
+    <div className="card">
+      <strong>No recipes imported yet</strong>
+      <p className="muted">Choose the recipes.json file.</p>
+      <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+      {status && <p className="muted">{status}</p>}
+    </div>
+  )
+}
+
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button className={`chip ${on ? 'on' : ''}`} onClick={onClick}>
@@ -56,6 +91,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 function MealCard({ m, count, onPick }: { m: Meal; count: number; onPick?: (m: Meal) => void }) {
   const [open, setOpen] = useState(false)
+  const [recipeOpen, setRecipeOpen] = useState(false)
   return (
     <li className="meal" onClick={() => setOpen(!open)}>
       <div className="meal-top">
@@ -86,13 +122,8 @@ function MealCard({ m, count, onPick }: { m: Meal; count: number; onPick?: (m: M
             <button className="primary" onClick={(e) => { e.stopPropagation(); onPick(m) }}>Choose this</button>
           )}
           {m.needsDetails && <p className="muted">Needs details (added from the tracker).</p>}
-          {m.recipeUrl ? (
-            <a href={m.recipeUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-              Recipe{m.recipeSource ? ` · ${m.recipeSource}` : ''} ↗
-            </a>
-          ) : (
-            <p className="muted">No recipe saved yet.</p>
-          )}
+          <button className="primary" onClick={(e) => { e.stopPropagation(); setRecipeOpen(true) }}>Ingredients &amp; method</button>
+          {recipeOpen && <div onClick={(e) => e.stopPropagation()}><RecipeView meal={m} onClose={() => setRecipeOpen(false)} /></div>}
         </div>
       )}
     </li>
@@ -185,6 +216,7 @@ export default function Meals({ onPick }: { onPick?: (m: Meal) => void }) {
       <ul className="meals">
         {shown.map((m) => <MealCard key={m.id} m={m} count={total(m)} onPick={onPick} />)}
       </ul>
+      {!onPick && <ImportRecipes />}
       {shown.length === 0 && (
         <p className="muted">{kind === 'fav' && !meals.some((m) => m.favourite) ? 'No favourites yet. Tap the ☆ on a meal.' : 'Nothing matches those filters.'}</p>
       )}

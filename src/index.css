@@ -165,3 +165,15 @@ button.link { background: none; border: 0; color: var(--green); text-decoration:
 .big-row button { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 1px solid var(--border); background: var(--card); font-size: 2rem; color: var(--green); }
 .big-value { flex: 1; max-width: 200px; font-size: 1.4rem; font-weight: 600; }
 button.primary.big { padding: 16px 40px; font-size: 1.1rem; }
+
+.sheet.tall { max-height: 92dvh; }
+.ings { padding-left: 20px; margin: 4px 0 12px; }
+.ings li, .steps li { margin-bottom: 4px; }
+.steps { padding-left: 22px; }
+.diff p { margin: 4px 0; }
+.doc { white-space: pre-wrap; font: inherit; background: var(--bg); padding: 8px; border-radius: 8px; }
+.ing-row { display: grid; grid-template-columns: 56px 64px 1fr 32px; gap: 4px; margin-bottom: 8px; }
+.ing-row input { font: inherit; padding: 6px; border: 1px solid var(--border); border-radius: 6px; min-width: 0; }
+.ing-row .nt { grid-column: 1 / 4; }
+.ing-row .x { grid-column: 4; grid-row: 1; background: none; border: 0; color: var(--muted); }
+.editor { display: flex; flex-direction: column; gap: 8px; }
