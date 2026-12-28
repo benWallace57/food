@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import AuthGate, { logOut } from './AuthGate'
-import SyncTest from './SyncTest'
+import Meals from './Meals'
 import UpdateBanner from './UpdateBanner'
 
 type Tab = 'meals' | 'week' | 'shop'
@@ -31,12 +31,17 @@ export default function App() {
         <AuthGate>
           {(user) => (
             <>
-              <h2>
-                {current.icon} {current.label}
-              </h2>
-              <p>{current.blurb}</p>
-              <p className="muted">Coming soon.</p>
-              <SyncTest />
+              {tab === 'meals' ? (
+                <Meals />
+              ) : (
+                <>
+                  <h2>
+                    {current.icon} {current.label}
+                  </h2>
+                  <p>{current.blurb}</p>
+                  <p className="muted">Coming soon.</p>
+                </>
+              )}
               <p className="muted small">
                 Signed in as {user.email} · <button className="link" onClick={logOut}>Sign out</button>
               </p>

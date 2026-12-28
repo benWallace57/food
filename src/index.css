@@ -123,3 +123,19 @@ button.link { background: none; border: 0; color: var(--green); text-decoration:
 .counter { display: flex; align-items: center; gap: 16px; }
 .counter button { background: var(--green); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; font-size: 1.1rem; }
 .count { font-size: 2rem; font-weight: 600; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; }
+.chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+.search { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+.bar select { font: inherit; padding: 4px; }
+.meals { list-style: none; padding: 0; margin: 0; }
+.meal { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.meal-name { font-weight: 600; display: block; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tag { background: #eef1ef; color: var(--muted); border-radius: 6px; padding: 1px 8px; font-size: 0.78rem; }
+.tag.veg { background: var(--green-pale); color: var(--green); }
+.tag.tom { background: #fde7e4; color: #b3261e; }
+.meal-body { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 4px; }
+.meal-body p { margin: 6px 0; }
