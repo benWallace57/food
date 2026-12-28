@@ -30,7 +30,7 @@ export default function App() {
           {current.icon} {current.label}
         </h2>
         <p>{current.blurb}</p>
-        <p className="muted">Coming soon.</p>
+        <p className="muted">Coming soon. (Update test: if you can see this line, the update worked.)</p>
       </main>
 
       <footer className="version">
