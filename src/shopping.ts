@@ -95,7 +95,7 @@ export function extraItem(id: string, text: string): Item {
   return { key: `x:${id}`, norm, name: text, qty: null, unit: '', meals: [], guessedAisle: guessAisle(text), extraId: id }
 }
 
-const COUNTED = new Set(['', 'tin', 'clove', 'pack', 'bunch', 'jar', 'bag', 'slice', 'stick', 'sprig', 'handful', 'pouch', 'splash', 'knob', 'pinch'])
+const COUNTED = new Set(['', 'tin', 'clove', 'pack', 'bunch', 'jar', 'bag', 'slice', 'stick', 'sprig', 'handful', 'pouch', 'splash', 'knob', 'pinch', 'head', 'pot'])
 
 /** What to show for the amount: whole numbers for things you can't half-buy, kg/l for big amounts. */
 export function amountText(item: Item): string {

@@ -67,7 +67,7 @@ const UNITS: Record<string, string> = {
   g: 'g', gram: 'g', grams: 'g', kg: 'kg', ml: 'ml', l: 'l', litre: 'l', litres: 'l',
   tbsp: 'tbsp', tablespoon: 'tbsp', tablespoons: 'tbsp', tsp: 'tsp', teaspoon: 'tsp', teaspoons: 'tsp',
   cup: 'cup', cups: 'cup', oz: 'oz', lb: 'lb', lbs: 'lb',
-  clove: 'clove', cloves: 'clove', pinch: 'pinch', handful: 'handful', tin: 'tin', tins: 'tin', can: 'tin', cans: 'tin',
+  clove: 'clove', cloves: 'clove', jar: 'jar', jars: 'jar', bag: 'bag', bags: 'bag', head: 'head', pot: 'pot', pinch: 'pinch', handful: 'handful', tin: 'tin', tins: 'tin', can: 'tin', cans: 'tin',
   pack: 'pack', packet: 'pack', slice: 'slice', slices: 'slice', bunch: 'bunch',
 }
 const VULGAR: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 }

@@ -90,3 +90,8 @@ The Blue Dragon kit curries (Thai Red, Thai Green) don't need a recipe: the kit 
 - In-app "import from link" (Cloudflare Worker, free).
 - "Suggest a week" button following our usual pattern (see PLAN.md).
 - Share the shopping list as text to WhatsApp.
+
+## Drafted ingredient lists
+
+- 68 dinners with no recipe got a typical ingredient list drafted by Claude (`data/private/recipes-drafts.json`), flagged amber until confirmed. Not drafted: BBQ, Muffins / Bagels, "Chicken / Sausage & Rice / Potatoes" (too open-ended; add ingredients in the app if wanted).
+- Where a draft exists for a meal whose real recipe is still to be pasted (Tesco and blog recipes listed above), replace the draft with the real one when you paste it.

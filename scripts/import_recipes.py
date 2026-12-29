@@ -19,7 +19,7 @@ UNITS = {
     "g": "g", "gram": "g", "grams": "g", "kg": "kg", "ml": "ml", "l": "l", "litre": "l", "litres": "l",
     "tbsp": "tbsp", "tablespoon": "tbsp", "tablespoons": "tbsp", "tsp": "tsp", "teaspoon": "tsp", "teaspoons": "tsp",
     "cup": "cup", "cups": "cup", "oz": "oz", "ounce": "oz", "ounces": "oz", "lb": "lb", "lbs": "lb", "pound": "lb", "pounds": "lb",
-    "clove": "clove", "cloves": "clove", "pinch": "pinch", "handful": "handful", "tin": "tin", "tins": "tin", "can": "tin", "cans": "tin",
+    "clove": "clove", "cloves": "clove", "jar": "jar", "jars": "jar", "bag": "bag", "bags": "bag", "head": "head", "pot": "pot", "pinch": "pinch", "handful": "handful", "tin": "tin", "tins": "tin", "can": "tin", "cans": "tin",
     "pack": "pack", "packet": "pack", "slice": "slice", "slices": "slice", "stick": "stick", "bunch": "bunch", "sprig": "sprig", "sprigs": "sprig",
 }
 VULGAR = {"½": "1/2", "¼": "1/4", "¾": "3/4", "⅓": "1/3", "⅔": "2/3", "⅛": "1/8"}
@@ -162,4 +162,5 @@ def main():
         print(" -", n, "|", u, "|", w)
 
 
-main()
+if __name__ == "__main__":
+    main()
