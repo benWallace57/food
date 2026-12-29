@@ -17,4 +17,6 @@ export interface Meal {
   count2026: number // times cooked this year (from the old tracker sheet)
   needsDetails: boolean
   favourite?: boolean
+  /** Things Claude changed or guessed; shown amber until someone confirms. */
+  unconfirmed?: string[]
 }

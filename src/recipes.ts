@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, deleteField, doc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { db } from './firebase'
 
@@ -21,6 +21,8 @@ export interface RecipeDoc {
   original: (RecipeBody & { source: string | null; url: string | null; text?: string }) | null
   /** Our edited version. Null until we make one. */
   ours: RecipeBody | null
+  /** Why this recipe needs checking (set when Claude added or interpreted it). */
+  unconfirmed?: string
 }
 
 export const recipesCol = collection(db, 'recipes')
@@ -33,6 +35,21 @@ export function useRecipe(mealId: string) {
     [mealId],
   )
   return recipe
+}
+
+export const confirmRecipe = (mealId: string) => updateDoc(doc(recipesCol, mealId), { unconfirmed: deleteField() })
+
+/** meal id -> reason, for recipes still waiting to be confirmed. */
+export function useFlaggedRecipes() {
+  const [flagged, setFlagged] = useState<Record<string, string>>({})
+  useEffect(
+    () =>
+      onSnapshot(query(recipesCol, where('unconfirmed', '!=', null)), (s) =>
+        setFlagged(Object.fromEntries(s.docs.map((d) => [d.id, String(d.data().unconfirmed)]))),
+      ),
+    [],
+  )
+  return flagged
 }
 
 const clean = <T,>(v: T): T => JSON.parse(JSON.stringify(v))

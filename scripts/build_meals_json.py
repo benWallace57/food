@@ -58,6 +58,12 @@ def groups(starches):
 
 
 guesses, meals = [], {}
+flags = {}  # meal id -> reasons Claude changed or guessed something (shown amber until confirmed)
+
+
+def flag(meal_id, reason):
+    flags.setdefault(meal_id, []).append(reason)
+
 
 # --- savouries ---
 ws = wb["savouries"]
@@ -79,11 +85,14 @@ for row in ws.iter_rows(min_row=2):
 def fix(name, why, **changes):
     m = meals[slug(name)]
     m.update(changes)
+    flag(slug(name), why[0].upper() + why[1:] + " (a guess).")
     guesses.append(f"{name}: {why}")
 
+flag("lasagne", "Removed the recipe link: it pointed at the vegetable lasagne recipe.")
 meals[slug("Lasagne")]["recipeUrl"] = None
 meals[slug("Lasagne")]["recipeSource"] = None
 guesses.append("Lasagne: removed the link (it was the vegetable lasagne recipe)")
+flag("veg-lasagne", "Given the BBC vegetable lasagne link (it was on the Lasagne row).")
 meals[slug("Veg Lasagne")]["recipeUrl"] = "https://www.bbcgoodfood.com/recipes/easy-vegetable-lasagne"
 meals[slug("Veg Lasagne")]["recipeSource"] = "BBC Good Food"
 guesses.append("Veg Lasagne: given the BBC vegetable lasagne link")
@@ -92,6 +101,7 @@ fix("Nachos", "starch set to tortilla chips", starches=["tortilla chips"])
 fix("Quiche", "main ingredient set to egg", main="egg")
 fix("Potato & meat traybake", "main sausage/chicken, starch potato", main="sausage / chicken", starches=["potato"])
 fix("Vegetable Soup", "starch set to bread", starches=["bread"])
+flag("mexican-mince-rice", "Recipe link was stored as a formula in the spreadsheet; I read the address out of it.")
 for m in meals.values():
     m["starchGroups"] = groups(m["starches"])
 
@@ -138,12 +148,15 @@ for row in wb["2026 tracker"].iter_rows(min_row=2, max_col=2):
         continue
     target = TRACKER_MAP.get(t)
     m = meals.get(slug(target)) if target else by_norm.get(norm(t))
+    if m is not None and target:
+        flag(m["id"], f"Tracker row '{t}' ({int(n)}×) was counted here.")
     if m is None:
         m = dict(id=slug(t), name=t, kind="savoury", detail=None, protein=None, main=None,
                  starches=[], starchGroups=[], veggie=False, tomato=False, comments=None,
                  recipeSource=None, recipeUrl=None, count2026=0, needsDetails=True)
         meals[m["id"]] = m
         new_from_tracker.append(t)
+        flag(m["id"], "Added from your 2026 tracker; the details are empty.")
     m["count2026"] += int(n)
 
 # --- sweets, sides, to-try ---
@@ -164,6 +177,10 @@ for row in wb["recommendations"].iter_rows(min_row=2):
             protein=None, main=None, starches=[], starchGroups=[], veggie=False, tomato=False,
             comments=None, recipeSource=None, recipeUrl=link_of(row[2]), count2026=0, needsDetails=False)
 
+for mid, reasons in flags.items():
+    if mid in meals:
+        meals[mid]["unconfirmed"] = reasons
+
 out = ROOT / "data" / "private"
 out.mkdir(parents=True, exist_ok=True)
 (out / "meals.json").write_text(json.dumps(dict(meals=list(meals.values()), specials=specials), indent=1))
@@ -171,7 +188,8 @@ out.mkdir(parents=True, exist_ok=True)
 kinds = {}
 for m in meals.values():
     kinds[m["kind"]] = kinds.get(m["kind"], 0) + 1
-print("wrote", out / "meals.json", kinds)
+(out / "meals-flags.json").write_text(json.dumps(dict(flags={k: v for k, v in flags.items() if k in meals}), indent=1))
+print("wrote", out / "meals.json", kinds, "and meals-flags.json:", len(flags), "flagged")
 print("\nGuesses applied:"); [print(" -", g) for g in guesses]
 print("\nNew meals created from the tracker (need details):"); [print(" -", t) for t in new_from_tracker]
 print("\nSpecials:", specials)

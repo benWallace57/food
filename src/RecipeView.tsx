@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  diffRecipes, fmtQty, ingredientText, parseIngredient, resetOurs, saveOurs, useRecipe,
+  confirmRecipe, diffRecipes, fmtQty, ingredientText, parseIngredient, resetOurs, saveOurs, useRecipe,
   type Ingredient, type RecipeBody,
 } from './recipes'
 import type { Meal } from './types'
@@ -116,6 +116,12 @@ export default function RecipeView({ meal, onClose }: { meal: Meal; onClose: () 
         </div>
 
         {recipe === undefined && <p className="muted">Loading…</p>}
+        {recipe?.unconfirmed && !editing && (
+          <div className="check-box">
+            <p>{recipe.unconfirmed}</p>
+            <button className="primary" onClick={() => confirmRecipe(meal.id)}>Confirm ✓ looks right</button>
+          </div>
+        )}
 
         {editing ? (
           <Editor start={editing} onSave={save} onCancel={() => setEditing(null)} />

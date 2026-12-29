@@ -177,3 +177,9 @@ button.primary.big { padding: 16px 40px; font-size: 1.1rem; }
 .ing-row .nt { grid-column: 1 / 4; }
 .ing-row .x { grid-column: 4; grid-row: 1; background: none; border: 0; color: var(--muted); }
 .editor { display: flex; flex-direction: column; gap: 8px; }
+
+.meal.check { background: #fff6dc; border-color: #e3b341; border-left-width: 5px; }
+.tag.chk { background: #e3b341; color: #4a3600; font-weight: 600; }
+.check-box { background: #fff0c2; border: 1px solid #e3b341; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.check-box p, .check-box ul { margin: 4px 0; }
+.check-box ul { padding-left: 18px; }

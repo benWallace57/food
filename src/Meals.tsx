@@ -1,9 +1,9 @@
-import { doc, limit, onSnapshot, query, updateDoc, writeBatch } from 'firebase/firestore'
+import { deleteField, doc, limit, onSnapshot, query, updateDoc, writeBatch } from 'firebase/firestore'
 import { useEffect, useMemo, useState } from 'react'
 import { db } from './firebase'
 import { cookedCounts, usePlans } from './plans'
 import RecipeView from './RecipeView'
-import { recipesCol } from './recipes'
+import { recipesCol, useFlaggedRecipes } from './recipes'
 import type { Meal, MealKind } from './types'
 import { mealsCol, useMeals } from './useMeals'
 
@@ -59,16 +59,22 @@ function ImportRecipes() {
       const data = JSON.parse(await file.text()) as Record<string, Record<string, unknown>>
       setStatus('Importing…')
       const batch = writeBatch(db)
-      for (const [id, r] of Object.entries(data)) {
-        if (r.ours) {
-          batch.set(doc(recipesCol, id), { ours: r.ours }, { merge: true })
-        } else {
-          const { source, url, text, servings, ingredients, steps } = r
-          batch.set(doc(recipesCol, id), { original: { source, url, text: text ?? null, servings, ingredients, steps } }, { merge: true })
+      if (data.flags) {
+        // { flags: { mealId: [reasons] } }: mark meals as needing a check
+        for (const [id, reasons] of Object.entries(data.flags)) batch.update(doc(mealsCol, id), { unconfirmed: reasons })
+      } else {
+        for (const [id, r] of Object.entries(data)) {
+          const flag = r.unconfirmed ? { unconfirmed: r.unconfirmed } : {}
+          if (r.ours) {
+            batch.set(doc(recipesCol, id), { ours: r.ours, ...flag }, { merge: true })
+          } else {
+            const { source, url, text, servings, ingredients, steps } = r
+            batch.set(doc(recipesCol, id), { original: { source, url, text: text ?? null, servings, ingredients, steps }, ...flag }, { merge: true })
+          }
         }
       }
       await batch.commit()
-      setStatus(`Imported ${Object.keys(data).length} recipes.`)
+      setStatus(`Imported ${Object.keys(data.flags ?? data).length} entries.`)
     } catch (e) {
       setStatus(`Import failed: ${e instanceof Error ? e.message : e}`)
     }
@@ -76,8 +82,8 @@ function ImportRecipes() {
 
   return (
     <details className="card" open={none}>
-      <summary>{none ? 'No recipes imported yet' : 'Import a recipes file'}</summary>
-      <p className="muted">Choose a recipes .json file made on the laptop.</p>
+      <summary>{none ? 'No recipes imported yet' : 'Import a data file'}</summary>
+      <p className="muted">Choose a .json file made on the laptop (recipes or meal flags).</p>
       <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
       {status && <p className="muted">{status}</p>}
     </details>
@@ -92,15 +98,17 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
-function MealCard({ m, count, onPick }: { m: Meal; count: number; onPick?: (m: Meal) => void }) {
+function MealCard({ m, count, onPick, recipeFlag }: { m: Meal; count: number; onPick?: (m: Meal) => void; recipeFlag?: string }) {
   const [open, setOpen] = useState(false)
   const [recipeOpen, setRecipeOpen] = useState(false)
+  const reasons = [...(m.unconfirmed ?? []), ...(recipeFlag ? [`Recipe: ${recipeFlag}`] : [])]
   return (
-    <li className="meal" onClick={() => setOpen(!open)}>
+    <li className={`meal ${reasons.length ? 'check' : ''}`} onClick={() => setOpen(!open)}>
       <div className="meal-top">
         <div className="meal-head">
         <span className="meal-name">{m.name}</span>
         <span className="tags">
+          {reasons.length > 0 && <span className="tag chk">check</span>}
           {m.veggie && <span className="tag veg">veggie</span>}
           {m.protein && m.protein !== 'veg' && <span className="tag">{m.protein}</span>}
           {m.starches.length > 0 && <span className="tag">{m.starches.join(', ')}</span>}
@@ -117,6 +125,18 @@ function MealCard({ m, count, onPick }: { m: Meal; count: number; onPick?: (m: M
       </div>
       {open && (
         <div className="meal-body">
+          {reasons.length > 0 && (
+            <div className="check-box">
+              <strong>Claude changed or guessed:</strong>
+              <ul>{reasons.map((r, n) => <li key={n}>{r}</li>)}</ul>
+              {(m.unconfirmed?.length ?? 0) > 0 && (
+                <button className="primary" onClick={(e) => { e.stopPropagation(); updateDoc(doc(mealsCol, m.id), { unconfirmed: deleteField() }) }}>
+                  Confirm ✓ looks right
+                </button>
+              )}
+              {recipeFlag && <p className="muted">Open Ingredients &amp; method to confirm the recipe.</p>}
+            </div>
+          )}
           {m.detail && <p>{m.detail}</p>}
           {m.main && <p className="muted">Main: {m.main}</p>}
           {m.comments && <p>📝 {m.comments}</p>}
@@ -137,6 +157,7 @@ export default function Meals({ onPick }: { onPick?: (m: Meal) => void }) {
   const { meals, error } = useMeals()
   const { plans } = usePlans()
   const cooked = useMemo(() => cookedCounts(plans ?? []), [plans])
+  const flaggedRecipes = useFlaggedRecipes()
   const total = (m: Meal) => m.count2026 + (cooked[m.id] ?? 0)
   const [kind, setKind] = useState<View>('savoury')
   const [search, setSearch] = useState('')
@@ -217,7 +238,7 @@ export default function Meals({ onPick }: { onPick?: (m: Meal) => void }) {
       </div>
 
       <ul className="meals">
-        {shown.map((m) => <MealCard key={m.id} m={m} count={total(m)} onPick={onPick} />)}
+        {shown.map((m) => <MealCard key={m.id} m={m} count={total(m)} onPick={onPick} recipeFlag={flaggedRecipes[m.id]} />)}
       </ul>
       {!onPick && <ImportRecipes />}
       {shown.length === 0 && (
