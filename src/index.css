@@ -183,3 +183,16 @@ button.primary.big { padding: 16px 40px; font-size: 1.1rem; }
 .check-box { background: #fff0c2; border: 1px solid #e3b341; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
 .check-box p, .check-box ul { margin: 4px 0; }
 .check-box ul { padding-left: 18px; }
+
+.seg { display: inline-flex; border: 1px solid var(--green); border-radius: 8px; overflow: hidden; }
+.seg button { background: var(--card); border: 0; padding: 8px 14px; color: var(--green); }
+.seg button.on { background: var(--green); color: #fff; }
+.aisle { margin: 16px 0 6px; font-size: 1rem; color: var(--green); display: flex; justify-content: space-between; }
+.shop { list-style: none; padding: 0; margin: 0; }
+.shop-row { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
+.shop-row.done .shop-text { text-decoration: line-through; color: var(--muted); }
+.tick { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 2px solid var(--green); background: var(--card); color: #fff; font-size: 1rem; }
+.shop-row.done .tick { background: var(--green); }
+.shop-text { flex: 1; }
+.more { background: none; border: 0; font-size: 1.3rem; color: var(--muted); padding: 0 6px; }
+.stepper-btn { width: 36px; height: 36px; margin-left: 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); }

@@ -91,11 +91,11 @@ export function parseIngredient(line: string): Ingredient {
   let rest = line.replace(/\s+/g, ' ').trim()
   let qty: number | null = null
   let unit = ''
-  const m = rest.match(/^(\d+(?:\.\d+)?\s*[½¼¾⅓⅔⅛]|\d+(?:\.\d+)?(?:\s+\d+\/\d+)?|\d+\/\d+|[½¼¾⅓⅔⅛])\s*/)
+  const m = rest.match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?\s*[½¼¾⅓⅔⅛]|\d+(?:\.\d+)?|[½¼¾⅓⅔⅛])(?:\s*(?:-|–|to)\s*(?:\d+(?:\.\d+)?|[½¼¾⅓⅔⅛]))?\s*/)
   if (m) {
     qty = toNumber(m[1])
     if (qty !== null) {
-      rest = rest.slice(m[0].length)
+      rest = rest.slice(m[0].length).replace(/^x\s*(?:\d+(?:\.\d+)?\s*(?:g|kg|ml|l)\b\s*)?/i, '')
       const u = rest.match(/^([A-Za-z]+)\b\.?\s*(?:of\s+)?/)
       if (u && UNITS[u[1].toLowerCase()]) {
         unit = UNITS[u[1].toLowerCase()]
@@ -144,4 +144,14 @@ export function diffRecipes(orig: RecipeBody, ours: RecipeBody) {
     return b && (b.qty !== i.qty || b.unit !== i.unit)
   }).map((i) => ({ from: o.get(key(i))!, to: i }))
   return { removed, added, changed }
+}
+
+/** Every saved recipe, keyed by meal id (used to build the shopping list). */
+export function useRecipes() {
+  const [recipes, setRecipes] = useState<Record<string, RecipeDoc>>({})
+  useEffect(
+    () => onSnapshot(recipesCol, (s) => setRecipes(Object.fromEntries(s.docs.map((d) => [d.id, d.data() as RecipeDoc])))),
+    [],
+  )
+  return recipes
 }

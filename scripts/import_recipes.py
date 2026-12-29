@@ -43,7 +43,9 @@ def to_number(tok):
     return float(total)
 
 
-QTY = re.compile(r"^\s*(\d+(?:\.\d+)?(?:\s+\d+/\d+)?|\d+/\d+|[½¼¾⅓⅔⅛]|\d+\s*[½¼¾⅓⅔⅛])(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?))?\s*")
+QTY = re.compile(r"^\s*(\d+\s+\d+/\d+|\d+/\d+|\d+(?:\.\d+)?\s*[½¼¾⅓⅔⅛]|\d+(?:\.\d+)?|[½¼¾⅓⅔⅛])(?:\s*(?:-|–|to)\s*(\d+(?:\.\d+)?|[½¼¾⅓⅔⅛]))?\s*")
+ALT = re.compile(r"^/\s*\d+\s*(?:lb|oz|g|kg|ml)\b(?:\s*\d+\s*oz)?\s*", re.I)  # "500g/1lb 2oz"
+SIZE = re.compile(r"^x\s*(?:\d+(?:\.\d+)?\s*(?:g|kg|ml|l)\b\s*)?", re.I)  # "2 x 400g tins"
 
 
 def parse_ingredient(raw):
@@ -53,14 +55,16 @@ def parse_ingredient(raw):
     if m:
         try:
             qty = to_number(m.group(1).strip())
-            rest = text[m.end():]
+            rest = SIZE.sub("", text[m.end():])
         except (ValueError, ZeroDivisionError):
             qty, rest = None, text
         m2 = re.match(r"^([A-Za-z]+)\b\.?\s*(?:of\s+)?", rest)
         if m2 and m2.group(1).lower() in UNITS:
             unit = UNITS[m2.group(1).lower()]
-            rest = rest[m2.end():]
+            rest = ALT.sub("", rest[m2.end():])
     note = ""
+    if re.match(r"^(skinless|boneless|lean|fresh|large|small|ripe)\s*,", rest):
+        rest = rest.replace(",", "", 1)  # "skinless, boneless chicken thighs" is one name
     if "," in rest:
         rest, note = [x.strip() for x in rest.split(",", 1)]
     paren = re.search(r"\(([^)]*)\)", rest)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AuthGate, { logOut } from './AuthGate'
 import Meals from './Meals'
+import Shop from './Shop'
 import Week from './Week'
 import UpdateBanner from './UpdateBanner'
 
@@ -36,6 +37,8 @@ export default function App() {
                 <Meals />
               ) : tab === 'week' ? (
                 <Week />
+              ) : tab === 'shop' ? (
+                <Shop />
               ) : (
                 <>
                   <h2>
