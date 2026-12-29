@@ -49,7 +49,8 @@ export const fmtDay = (s: string) =>
   fromISO(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
 // ---- writes ----
-export async function createPlan(start: string, nights: number) {
+/** `taken` = ids that already exist, so a new plan never overwrites an old one with the same first day. */
+export async function createPlan(start: string, nights: number, taken: string[] = []) {
   const dates: string[] = []
   const days: Record<string, Day> = {}
   const d = fromISO(start)
@@ -59,8 +60,10 @@ export async function createPlan(start: string, nights: number) {
     days[iso] = { dinner: null, notes: '' }
     d.setDate(d.getDate() + 1)
   }
-  await setDoc(doc(plansCol, start), { dates, days })
-  return start
+  let id = start
+  for (let n = 2; taken.includes(id); n++) id = `${start}-${n}`
+  await setDoc(doc(plansCol, id), { dates, days })
+  return id
 }
 
 const field = (date: string, ...rest: string[]) => new FieldPath('days', date, ...rest)

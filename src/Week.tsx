@@ -60,7 +60,7 @@ function BigStepper({ label, value, onMinus, onPlus }: { label: string; value: s
   )
 }
 
-function NewPlan({ onCreate, onCancel }: { onCreate: (id: string) => void; onCancel?: () => void }) {
+function NewPlan({ onCreate, onCancel, taken }: { onCreate: (id: string) => void; onCancel?: () => void; taken: string[] }) {
   const today = toISO(new Date())
   const [start, setStart] = useState(today)
   const [nights, setNights] = useState(7)
@@ -84,7 +84,7 @@ function NewPlan({ onCreate, onCancel }: { onCreate: (id: string) => void; onCan
         onMinus={() => setNights(Math.max(1, nights - 1))}
         onPlus={() => setNights(Math.min(14, nights + 1))}
       />
-      <button className="primary big" onClick={async () => onCreate(await createPlan(start, nights))}>Create plan</button>
+      <button className="primary big" onClick={async () => onCreate(await createPlan(start, nights, taken))}>Create plan</button>
       {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
     </div>
   )
@@ -112,6 +112,7 @@ export default function Week() {
   if (creating || !plan) {
     return (
       <NewPlan
+        taken={sorted.map((p) => p.id)}
         onCreate={(id) => { setSelected(id); setCreating(false) }}
         onCancel={plan ? () => setCreating(false) : undefined}
       />
